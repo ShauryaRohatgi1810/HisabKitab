@@ -1,0 +1,301 @@
+{% extends "base.html" %}{% block title %}Analysis results · HisabKitab{% endblock %}{% block heading %}Your financial overview.{% endblock %}{% block content %}
+<div class="result-top"><div><span class="pill">ANALYSIS COMPLETE</span><p class="muted">Source document: <b>{{filename}}</b></p></div><a class="button secondary" href="/download/{{analysis_id}}">↓ Export transactions</a></div>
+{% if result.used_ocr %}
+<div class="panel" style="border: 1px solid #d69e36; background: #fff8e8;">
+<h3>⚠ Scanned PDF — Verification Required</h3>
+<p>This document was processed using OCR. Text recognition may contain errors in dates, descriptions, transaction amounts or debit/credit types.</p>
+<p><b>Please verify every extracted transaction before relying on these totals.</b></p>
+</div>
+{% endif %}
+<section class="grid four"><div class="metric"><small>TOTAL INCOME</small><strong class="green">₹{{"%.2f"|format(result.income)}}</strong><span>Credits identified</span></div><div class="metric"><small>TOTAL EXPENSES</small><strong>₹{{"%.2f"|format(result.expenses)}}</strong><span>Debits identified</span></div><div class="metric"><small>NET CASH FLOW</small><strong class="{{'green' if result.net >= 0 else 'red'}}">₹{{"%.2f"|format(result.net)}}</strong><span>Income minus expenses</span></div><div class="metric"><small>REVIEW ALERTS</small><strong>{{result.alerts|length}}</strong><span>Items to check</span></div></section>
+<section class="grid two charts">
+<div class="panel">
+<span class="eyebrow">SPENDING BREAKDOWN</span>
+<h3>Expenses by category</h3>
+<p class="muted">Slice labels show each category's share of total spending. Hover to see the amount.</p>
+<canvas id="categoryChart"></canvas>
+{% if not result.categories %}<p class="muted">No debit categories to chart.</p>{% endif %}
+</div>
+<div class="panel">
+<span class="eyebrow">CASH FLOW</span>
+<h3>Income vs expenses</h3>
+<canvas id="cashChart"></canvas>
+</div>
+</section>
+
+<section class="panel">
+<div class="section-head">
+<div><span class="eyebrow">MONTHLY TRENDS</span><h3>Monthly spending comparison</h3></div>
+<span class="pill">{{result.monthly_data|length}} MONTHS</span>
+</div>
+<p class="muted">Compare recorded income, expenses and net cash flow month by month.</p>
+{% if result.monthly_data|length >= 2 %}
+<canvas id="monthlyChart" style="max-height:320px"></canvas>
+<div class="alerts" style="margin-top:16px">
+<div class="alert"><span class="alert-dot">↗</span><div><p>{{result.monthly_comparison_insight}}</p></div></div>
+</div>
+<div class="table-wrap" style="margin-top:16px">
+<table>
+<thead><tr><th>MONTH</th><th>INCOME</th><th>EXPENSES</th><th>NET SAVINGS</th><th>SPENDING CHANGE</th></tr></thead>
+<tbody>
+{% for month in result.monthly_data %}
+<tr>
+<td><b>{{month.month}}</b></td>
+<td class="green">₹{{"%.2f"|format(month.income)}}</td>
+<td>₹{{"%.2f"|format(month.expenses)}}</td>
+<td class="{{'green' if month.net >= 0 else 'red'}}">₹{{"%.2f"|format(month.net)}}</td>
+<td>{% if month.expense_change_pct is none %}—{% elif month.expense_change_pct > 0 %}<span class="red">+{{"%.1f"|format(month.expense_change_pct)}}%</span>{% elif month.expense_change_pct < 0 %}<span class="green">{{"%.1f"|format(month.expense_change_pct)}}%</span>{% else %}0.0%{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="empty compact"><b>Not enough monthly data yet</b><p>{{result.monthly_comparison_insight}}</p><p>Upload a statement with transactions dated across at least two different months.</p></div>
+{% endif %}
+<p class="hint">Monthly totals are calculated from the dates and debit/credit values extracted from this uploaded statement.</p>
+</section>
+<section class="panel"><div class="section-head"><div><span class="eyebrow">NEEDS REVIEW</span><h3>Transaction alerts</h3></div><span class="pill">{{result.alerts|length}} FLAGS</span></div>{% if result.alerts %}<div class="alerts">{% for a in result.alerts %}<div class="alert"><span class="alert-dot">!</span><div><b>{{a.description}}</b><small>{{a.date}} · ₹{{"%.2f"|format(a.amount)}}</small>{% for reason in a.reasons %}<p>{{reason}}</p>{% endfor %}</div></div>{% endfor %}</div>{% else %}<div class="empty compact">No potential duplicates or unusually large debits were flagged by the current checks.</div>{% endif %}<p class="hint">These are heuristic flags for human review. They do not establish fraud or error.</p></section>
+<section class="panel">
+<div class="section-head">
+<div><span class="eyebrow">SMART ANALYSIS</span><h3>Financial insights</h3></div>
+</div>
+<div class="alerts">
+{% for insight in result.insights %}
+<div class="alert"><span class="alert-dot">✓</span><div><p>{{insight}}</p></div></div>
+{% endfor %}
+</div>
+<p class="hint">Insights are calculated from the transactions extracted from your uploaded document.</p>
+</section>
+
+<section class="panel">
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">AI-POWERED FEATURE</span>
+            <h3>Ask HisabKitab</h3>
+        </div>
+        <span class="pill">FINANCIAL ASSISTANT</span>
+    </div>
+    <p class="muted">Ask questions about the transactions in your uploaded statement.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="financeQuestion" type="text"
+               placeholder="e.g. How much did I spend on food?"
+               style="flex:1;min-width:220px;padding:12px;border:1px solid #ccc;border-radius:8px">
+        <button type="button" class="button" onclick="askFinSight()">Ask</button>
+    </div>
+    <div id="financeAnswer" class="panel" style="margin-top:14px;display:none">
+        <b>HisabKitab says:</b>
+        <p id="financeAnswerText"></p>
+    </div>
+    <p class="hint">Answers are calculated from the currently uploaded statement.</p>
+</section>
+<section class="panel table-wrap"><div class="section-head"><div><span class="eyebrow">EXTRACTED DATA</span><h3>Transactions</h3></div><span class="pill">{{result.transactions|length}} ROWS</span></div><table><thead><tr><th>DATE</th><th>DESCRIPTION</th><th>CATEGORY</th><th>DEBIT</th><th>CREDIT</th></tr></thead><tbody>{% for _,r in result.transactions.iterrows() %}<tr><td>{{r.date}}</td><td><b>{{r.description}}</b></td><td><span class="tag">{{r.category}}</span></td><td>{{"%.2f"|format(r.debit)}}</td><td class="green">{{"%.2f"|format(r.credit)}}</td></tr>{% endfor %}</tbody></table></section>
+<script>
+const cats={{ result.categories|tojson }};
+const categoryValues = cats.map(x => Number(x.value));
+const categoryTotal = categoryValues.reduce((sum, value) => sum + value, 0);
+
+new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+        labels: cats.map(x => x.name),
+        datasets: [{
+            data: categoryValues,
+            backgroundColor: ['#1c8b70','#7b9fdb','#e6b85c','#c18bc8','#e18c78','#8ba9a1','#a4a7b5','#d0a27c','#7e8ccf'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    generateLabels(chart) {
+                        const labels = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+                        labels.forEach(item => {
+                            const amount = Number(chart.data.datasets[0].data[item.index] || 0);
+                            item.text = `${item.text} — ₹${amount.toLocaleString('en-IN', {maximumFractionDigits: 2})}`;
+                        });
+                        return labels;
+                    }
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label(context) {
+                        const value = Number(context.raw || 0);
+                        const pct = categoryTotal ? (value / categoryTotal * 100) : 0;
+                        return ` ₹${value.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${pct.toFixed(1)}%)`;
+                    }
+                }
+            },
+            datalabels: {
+                color: '#ffffff',
+                font: {weight: 'bold', size: 12},
+                formatter(value) {
+                    return categoryTotal && value / categoryTotal >= 0.01
+                        ? (value / categoryTotal * 100).toFixed(1) + '%'
+                        : '';
+                }
+            }
+        }
+    },
+    plugins: [ChartDataLabels]
+});
+
+new Chart(document.getElementById('cashChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Income','Expenses'],
+        datasets: [{
+            data: [{{result.income}},{{result.expenses}}],
+            backgroundColor: ['#1c8b70','#e18c78'],
+            borderRadius: 8
+        }]
+    },
+    options: {plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+const monthlyData = {{ result.monthly_data|tojson }};
+const monthlyCanvas = document.getElementById('monthlyChart');
+if (monthlyCanvas && monthlyData.length >= 2) {
+    new Chart(monthlyCanvas, {
+        data: {
+            labels: monthlyData.map(x => x.month),
+            datasets: [
+                {
+                    type: 'bar',
+                    label: 'Income',
+                    data: monthlyData.map(x => x.income),
+                    backgroundColor: '#1c8b70',
+                    borderRadius: 5
+                },
+                {
+                    type: 'bar',
+                    label: 'Expenses',
+                    data: monthlyData.map(x => x.expenses),
+                    backgroundColor: '#e18c78',
+                    borderRadius: 5
+                },
+                {
+                    type: 'line',
+                    label: 'Net savings',
+                    data: monthlyData.map(x => x.net),
+                    borderColor: '#7b9fdb',
+                    backgroundColor: '#7b9fdb',
+                    tension: 0.25,
+                    pointRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: {mode: 'index', intersect: false},
+            plugins: {legend: {position: 'bottom'}},
+            scales: {y: {beginAtZero: true, ticks: {
+                callback: value => '₹' + Number(value).toLocaleString('en-IN')
+            }}}
+        }
+    });
+}
+
+const financeTransactions = {{ result.transactions.to_dict(orient='records')|tojson }};
+
+function askFinSight() {
+    const input = document.getElementById('financeQuestion');
+    const output = document.getElementById('financeAnswer');
+    const answerText = document.getElementById('financeAnswerText');
+    const q = input.value.trim().toLowerCase();
+
+    if (!q) {
+        answerText.textContent = "Please enter a question first.";
+        output.style.display = "block";
+        return;
+    }
+
+    const money = value => "₹" + Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    const totalIncome = financeTransactions.reduce((sum, t) => sum + Number(t.credit || 0), 0);
+    const totalExpenses = financeTransactions.reduce((sum, t) => sum + Number(t.debit || 0), 0);
+    const expenses = financeTransactions.filter(t => Number(t.debit || 0) > 0);
+    const highest = expenses.reduce((best, t) =>
+        !best || Number(t.debit) > Number(best.debit) ? t : best, null);
+
+    let answer = "";
+
+    if (q.includes("income") || q.includes("earned") || q.includes("credit")) {
+        answer = "Your total recorded income is " + money(totalIncome) + ".";
+    } else if (q.includes("highest") || q.includes("largest") || q.includes("biggest")) {
+        answer = highest
+            ? "Your largest expense was " + highest.description + " on " + highest.date + ", amounting to " + money(highest.debit) + "."
+            : "No expenses were found in this statement.";
+    } else if (q.includes("how many") || q.includes("number of") || q.includes("count") || q.includes("transactions")) {
+        answer = "I found " + financeTransactions.length + " transactions in this statement.";
+    } else if (q.includes("saving") || q.includes("net") || q.includes("balance")) {
+        answer = "Your recorded net cash flow is " + money(totalIncome - totalExpenses) + ".";
+    } else if (q.includes("total") || q.includes("spend") || q.includes("spent") || q.includes("expense") || q.includes("spending") || q.includes("shopping") || q.includes("food") || q.includes("transport") || q.includes("travel") || q.includes("groceries") || q.includes("bills")) {
+        const aliases = {
+            "shopping": ["shopping", "amazon", "flipkart", "myntra", "retail", "online purchase"],
+            "food": ["food", "dining", "restaurant", "swiggy", "zomato", "grocery", "groceries"],
+            "transport": ["transport", "travel", "uber", "ola", "metro", "petrol", "fuel"],
+            "bills": ["bill", "electricity", "mobile", "recharge", "internet", "water"],
+            "entertainment": ["entertainment", "movie", "cinema", "netflix", "spotify"],
+            "health": ["health", "medical", "pharmacy", "hospital", "medicine"]
+        };
+
+        const categoryNames = [...new Set(financeTransactions.map(t =>
+            String(t.category || "").toLowerCase()
+        ))];
+
+        const questionWords = q.replace(/[?!.:,]/g, " ").replace(/\s+/g, " ").trim();
+        let term = "";
+
+        for (const [category, words] of Object.entries(aliases)) {
+            if (words.some(word => questionWords.includes(word))) {
+                term = category;
+                break;
+            }
+        }
+
+        if (!term) {
+            term = categoryNames.find(c => c && questionWords.includes(c)) || "";
+        }
+
+        let matched = expenses;
+
+        if (term) {
+            const words = aliases[term] || [term];
+            matched = expenses.filter(t => {
+                const description = String(t.description || "").toLowerCase();
+                const category = String(t.category || "").toLowerCase();
+                return category.includes(term) ||
+                    words.some(word => description.includes(word) || category.includes(word));
+            });
+
+            if (!matched.length) {
+                answer = "I couldn't find any " + term + " transactions in this statement.";
+            }
+        }
+        if (!answer) {
+            const amount = matched.reduce((sum, t) => sum + Number(t.debit || 0), 0);
+            answer = term
+                ? "Your recorded spending matching '" + term + "' is " + money(amount) + " across " + matched.length + " transactions."
+                : "Your total recorded expenses are " + money(amount) + ".";
+        }
+    } else {
+        answer = "I can answer questions about income, expenses, savings, transaction counts, spending categories and your largest expense. Try asking: 'How much did I spend on food?'";
+    }
+
+    answerText.textContent = answer;
+    output.style.display = "block";
+}
+
+document.getElementById('financeQuestion').addEventListener('keydown', function(event) {
+    if (event.key === 'Enter') askFinSight();
+});
+
+</script>{% endblock %}

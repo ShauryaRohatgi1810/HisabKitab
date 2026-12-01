@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# User uploads and generated reports
+uploads/*
+reports/*
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/

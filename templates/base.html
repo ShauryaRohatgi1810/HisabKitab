@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}HisabKitab{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script></head><body>
+<div class="layout"><aside class="sidebar"><a class="brand" href="/"><span class="logo">H</span><span>HisabKitab <small>AI FINANCE ANALYTICS</small></span></a>
+<nav><a href="/">◫ &nbsp; Overview</a><a href="/history">◷ &nbsp; Analysis history</a></nav>
+<div class="side-note"><b>Prototype mode</b><p>Use synthetic or anonymised financial data. Alerts are for review, not fraud conclusions.</p></div></aside>
+<main class="main"><header><div><div class="eyebrow">FINANCIAL DOCUMENT INTELLIGENCE</div><h1>{% block heading %}Your money, made clearer.{% endblock %}</h1></div><span class="avatar">HK</span></header>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{category}}">{{message}}</div>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}<footer>HisabKitab · Educational prototype · Not financial advice</footer></main></div></body></html>
