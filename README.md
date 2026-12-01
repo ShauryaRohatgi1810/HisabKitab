@@ -1,65 +1,83 @@
 # HisabKitab — AI Finance Analytics
 
-A local Flask prototype that extracts transactions from CSV and supported PDF bank-statement layouts, calculates financial summaries, and presents spending insights.
+HisabKitab is a web-based finance analytics application that helps users understand and analyse their bank statements.
+
+Users can upload bank statements in PDF or CSV format and view a summary of their financial activity, including income, expenses, balance and spending patterns.
 
 ## Features
 
-- Upload CSV and PDF statements.
-- Extract dates, descriptions, debit and credit values from supported layouts.
-- OCR fallback for scanned PDFs when Tesseract and Poppler are installed.
-- Calculate total income, expenses, net cash flow and savings rate.
-- Categorise spending using transparent keyword rules.
-- Flag possible duplicate transactions and unusually large debits for human review.
-- View spending by category with percentage labels and rupee amounts in the chart legend/tooltips.
-- Compare monthly income, expenses and net cash flow when the uploaded statement contains dates across at least two months.
-- See month-on-month expense change percentages.
-- Ask basic questions about the currently uploaded statement using a rule-based assistant.
-- View analysis history and download extracted transaction CSV files.
+- Upload bank statements in PDF and CSV formats.
+- Extract transaction details from bank statements.
+- Calculate total income, expenses and net balance.
+- Categorise transactions based on their descriptions.
+- View spending breakdowns through charts.
+- Compare monthly income and expenses.
+- Identify unusual transactions.
+- Ask basic questions about the uploaded statement.
+- View previous analyses.
+- Download transaction data in CSV format.
 
-## Multi-month demo dataset
+## Technologies Used
 
-`static/FinSightAI_MultiMonth_Test_Dataset.csv` contains 72 synthetic transactions from January through June 2026. It is intended to demonstrate monthly comparison. Expected monthly debit totals:
+- Python
+- Flask
+- Pandas
+- HTML, CSS and JavaScript
+- Chart.js
+- SQLite
+- Tesseract OCR
+- pdfplumber
+- pdf2image
 
-| Month | Expenses |
-|---|---:|
-| Jan 2026 | ₹22,998 |
-| Feb 2026 | ₹26,909 |
-| Mar 2026 | ₹25,409 |
-| Apr 2026 | ₹27,189 |
-| May 2026 | ₹34,219 |
-| Jun 2026 | ₹25,399 |
+## How to Run
 
-May spending is 25.9% higher than April; June spending is 25.8% lower than May.
+**1. Clone the repository**
 
-Upload this CSV from the website to see the monthly comparison chart and table.
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
 
-## Run on macOS
+**2. Open the project folder**
 
-1. Open Terminal and move into this folder:
-   `cd ~/Downloads/"FinSightAI_Website 2"`
-2. Create a virtual environment:
-   `python3 -m venv .venv`
-3. Activate it:
-   `source .venv/bin/activate`
-4. Install Python packages:
-   `pip install -r requirements.txt`
-5. Run the application:
-   `python app.py`
-6. Open `http://127.0.0.1:5000`.
+```bash
+cd HisabKitab
+```
 
-For scanned PDF OCR, install Tesseract and Poppler using Homebrew:
-`brew install tesseract poppler`
+**3. Install the required packages**
 
-## Important limitations
+```bash
+pip install -r requirements.txt
+```
 
-- PDF parsing is layout-dependent; it does not support every bank's PDF format.
-- OCR may misread dates, descriptions, amounts or debit/credit direction. Verify OCR results manually.
-- Categorisation is keyword/rule-based, not a trained machine-learning classifier.
-- The financial assistant is rule-based and answers from the currently uploaded statement; it is not an LLM chatbot.
-- Duplicate detection and unusual-expense flags are heuristics, not proof of fraud or error.
-- Monthly comparisons require usable transaction dates from at least two different months.
-- The prototype runs locally and is not production-hardened.
+**4. Install additional OCR dependencies**
 
-## Safety and privacy
+Tesseract OCR and Poppler are required for processing scanned PDF statements.
 
-Use synthetic or anonymised financial data. Do not expose the development server to the public internet. Before public deployment, add authentication, HTTPS, secure storage, upload scanning, rate limits, retention controls and a privacy policy. Set a strong `FINSIGHT_SECRET` environment variable before deployment.
+**5. Run the application**
+
+```bash
+python app.py
+```
+
+After starting the application, open it in a browser on the same computer.
+
+## AI and Data Analytics
+
+HisabKitab combines document text extraction, OCR and data analytics to process bank statements.
+
+- **Computer Vision:** OCR is used to extract text from scanned bank statements.
+- **Natural Language Processing:** Text processing helps interpret transaction descriptions and basic user questions.
+- **Data Analytics:** Financial summaries, spending patterns, monthly comparisons and unusual transaction alerts are generated using data analysis techniques.
+
+Transaction categorisation and question answering currently use rule-based logic. The project does not claim to use a trained machine learning model or an external generative AI API.
+
+## Limitations
+
+- Different banks use different statement formats, so extraction accuracy may vary.
+- Scanned PDF statements may require manual verification.
+- Transaction categorisation and question answering are rule-based.
+- Unusual transaction alerts are statistical indicators and should not be treated as confirmed fraud detection.
+
+## Note
+
+Use sample or dummy bank statements while testing the application. Avoid uploading or sharing sensitive financial information publicly.
